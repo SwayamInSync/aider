@@ -215,6 +215,9 @@ def main(
     exercises_dir: str = typer.Option(
         EXERCISES_DIR_DEFAULT, "--exercises-dir", help="Directory with exercise files"
     ),
+    custom_prompt: bool = typer.Option(
+        False, "--custom-prompt", help="Wrap instructions with a custom correctness-reasoning prompt"
+    ),
 ):
     repo = git.Repo(search_parent_directories=True)
     commit_hash = repo.head.object.hexsha[:7]
@@ -370,6 +373,7 @@ def main(
                 sleep,
                 reasoning_effort,
                 thinking_tokens,
+                custom_prompt=custom_prompt,
             )
 
             all_results.append(results)
@@ -396,6 +400,7 @@ def main(
                 sleep,
                 reasoning_effort,
                 thinking_tokens,
+                custom_prompt=custom_prompt,
             )
         all_results = run_test_threaded.gather(tqdm=True)
 
@@ -694,6 +699,7 @@ def run_test_real(
     reasoning_effort: Optional[str] = None,
     thinking_tokens: Optional[int] = None,
     read_model_settings=None,
+    custom_prompt: bool = False,
 ):
     if not os.path.isdir(testdir):
         print("Not a dir:", testdir)
@@ -782,6 +788,9 @@ def run_test_real(
         instructions += instructions_append.read_text()
 
     instructions += prompts.instructions_addendum.format(file_list=file_list)
+
+    if custom_prompt:
+        instructions = prompts.custom_prompt_template.format(instructions=instructions)
 
     io = InputOutput(
         pretty=False,
